@@ -18,6 +18,8 @@ import {
 import { SauceStage } from "@/scene/SauceStage";
 
 const CART_STORAGE_KEY = "braise-cart-v1";
+const THEME_STORAGE_KEY = "braise-theme-v1";
+type ThemeMode = "dark" | "light";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -44,6 +46,7 @@ export const Route = createFileRoute("/")({
 
 function BraiseHomepage() {
   const [activeSauceId, setActiveSauceId] = useState<SauceId>("originale");
+  const [theme, setTheme] = useState<ThemeMode>("dark");
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [orderConfirmed, setOrderConfirmed] = useState(false);
@@ -56,7 +59,7 @@ function BraiseHomepage() {
     return SAUCES.find((s) => s.id === activeSauceId) ?? SAUCES[0]!;
   }, [activeSauceId]);
 
-  // Restore cart from localStorage after mount
+  // Restore cart & theme preference from localStorage after mount
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CART_STORAGE_KEY);
@@ -64,11 +67,28 @@ function BraiseHomepage() {
         const parsed = JSON.parse(raw) as CartItem[];
         if (Array.isArray(parsed)) setCartItems(parsed);
       }
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === "light" || savedTheme === "dark") {
+        setTheme(savedTheme);
+      }
     } catch {
       // ignore corrupted storage
     }
     setStorageReady(true);
   }, []);
+
+  // Apply theme class on root <html> and persist preference
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.style.colorScheme = theme;
+    if (!storageReady) return;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore quota errors
+    }
+  }, [theme, storageReady]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -175,21 +195,31 @@ function BraiseHomepage() {
     setOrderConfirmed(true);
   }, []);
 
+  const handleToggleTheme = useCallback((isDark: boolean) => {
+    setTheme(isDark ? "dark" : "light");
+  }, []);
+
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
     [cartItems],
   );
 
   return (
-    <div className="bg-volcanic-texture relative min-h-screen text-foreground">
+    <div className="bg-volcanic-texture relative min-h-screen text-foreground transition-colors duration-300">
       {/* Subtle tactile grain overlay across the full experience */}
       <div className="grain-overlay pointer-events-none fixed inset-0 z-30" aria-hidden="true" />
 
-      <Navbar cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
+      <Navbar
+        cartCount={cartCount}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onOpenCart={() => setCartOpen(true)}
+      />
 
       {/* Fixed 3D photorealistic sauce jar stage reacting continuously to scroll & active flavor */}
       <SauceStage
         sauce={activeSauce}
+        theme={theme}
         scrollProgressRef={scrollProgressRef}
         onSelectSauceId={setActiveSauceId}
       />

@@ -22,9 +22,9 @@ export function FlavorSection({
 }: FlavorSectionProps) {
   return (
     <section id="saveurs" className="relative z-20 px-6 py-24 md:px-12 md:py-32">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-12">
         {/* Left interactive flavor deck */}
-        <div className="lg:col-span-6">
+        <div className="md:col-span-6">
           <p className="mb-3 text-xs font-semibold tracking-[0.26em] text-primary uppercase">
             Profils aromatiques en direct
           </p>
@@ -144,7 +144,7 @@ export function FlavorSection({
         </div>
 
         {/* Right column intentionally frames the live 3D jar behind/alongside */}
-        <div className="hidden min-h-[460px] flex-col items-end justify-end lg:col-span-6 lg:flex">
+        <div className="hidden min-h-[440px] flex-col items-end justify-end md:col-span-6 md:flex">
           <div className="glass-obsidian rounded-xl px-4 py-3 text-right">
             <p className="text-[11px] font-bold tracking-[0.2em] text-primary uppercase">
               Bocal 3D synchronisé

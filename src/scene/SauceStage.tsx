@@ -14,12 +14,14 @@ import { SauceJarModel } from "./SauceJarModel";
 
 interface SauceStageProps {
   sauce: SauceProduct;
+  theme: "dark" | "light";
   scrollProgressRef: MutableRefObject<number>;
   onSelectSauceId?: (id: SauceProduct["id"]) => void;
 }
 
 interface StageContentProps {
   sauce: SauceProduct;
+  theme: "dark" | "light";
   scrollProgressRef: MutableRefObject<number>;
   pointerRef: MutableRefObject<{ x: number; y: number }>;
   onReady: () => void;
@@ -28,7 +30,7 @@ interface StageContentProps {
 const DAMP_RATE = 5.5;
 const AUTO_SPIN_SPEED = 0.28;
 
-function StageContent({ sauce, scrollProgressRef, pointerRef, onReady }: StageContentProps) {
+function StageContent({ sauce, theme, scrollProgressRef, pointerRef, onReady }: StageContentProps) {
   const jarGroupRef = useRef<THREE.Group>(null);
   const hasNotifiedRef = useRef(false);
 
@@ -37,17 +39,18 @@ function StageContent({ sauce, scrollProgressRef, pointerRef, onReady }: StageCo
     lightIntensity: 1.2,
     steamIntensity: 0.7,
     jarX: 0,
-    jarY: -0.08,
+    jarY: -0.24,
+    jarScale: 0.74,
     elapsed: 0,
   });
 
   const smoothRef = useRef({
     x: 0,
-    y: -0.08,
-    rotX: 0.08,
+    y: -0.24,
+    rotX: 0.06,
     rotY: 0,
     rotZ: 0,
-    scale: 1,
+    scale: 0.74,
     spinAccum: 0,
   });
 
@@ -69,9 +72,9 @@ function StageContent({ sauce, scrollProgressRef, pointerRef, onReady }: StageCo
 
     // Blend scroll choreography with responsive viewport scaling and subtle pointer tilt
     const isCompact = typeof window !== "undefined" && window.innerWidth < 768;
-    const targetX = isCompact ? choreo.x * 0.16 : choreo.x;
-    const targetY = choreo.y + Math.sin(rt.elapsed * 1.15) * 0.065;
-    const targetScale = (isCompact ? 0.78 : 1.02) * choreo.scale;
+    const targetX = isCompact ? choreo.x * 0.1 : choreo.x;
+    const targetY = (isCompact ? choreo.y - 0.34 : choreo.y) + Math.sin(rt.elapsed * 1.15) * 0.045;
+    const targetScale = (isCompact ? 0.48 : 0.75) * choreo.scale;
 
     sm.x += (targetX - sm.x) * damp;
     sm.y += (targetY - sm.y) * damp;
@@ -82,6 +85,7 @@ function StageContent({ sauce, scrollProgressRef, pointerRef, onReady }: StageCo
 
     rt.jarX = sm.x;
     rt.jarY = sm.y;
+    rt.jarScale = sm.scale;
     rt.spiceSpread += (choreo.spiceSpread - rt.spiceSpread) * damp;
     rt.lightIntensity += (choreo.lightIntensity - rt.lightIntensity) * damp;
     rt.steamIntensity += (choreo.steamIntensity - rt.steamIntensity) * damp;
@@ -95,7 +99,7 @@ function StageContent({ sauce, scrollProgressRef, pointerRef, onReady }: StageCo
 
   return (
     <>
-      <AtmosphereEffects rimColor={sauce.visuals.rimLightHex} runtimeRef={runtimeRef} />
+      <AtmosphereEffects rimColor={sauce.visuals.rimLightHex} theme={theme} runtimeRef={runtimeRef} />
       <group ref={jarGroupRef}>
         <SauceJarModel sauce={sauce} />
       </group>
@@ -138,7 +142,7 @@ declare global {
   }
 }
 
-export function SauceStage({ sauce, scrollProgressRef, onSelectSauceId }: SauceStageProps) {
+export function SauceStage({ sauce, theme, scrollProgressRef, onSelectSauceId }: SauceStageProps) {
   const [ready, setReady] = useState(false);
   const pointerRef = useRef({ x: 0, y: 0 });
 
@@ -175,7 +179,7 @@ export function SauceStage({ sauce, scrollProgressRef, onSelectSauceId }: SauceS
       <CanvasErrorBoundary>
         <Canvas
           dpr={[1, 2]}
-          camera={{ position: [0, 0.22, 5.4], fov: 36, near: 0.1, far: 40 }}
+          camera={{ position: [0, 0.18, 6.8], fov: 35, near: 0.1, far: 40 }}
           gl={{
             antialias: true,
             alpha: true,
@@ -186,6 +190,7 @@ export function SauceStage({ sauce, scrollProgressRef, onSelectSauceId }: SauceS
         >
           <StageContent
             sauce={sauce}
+            theme={theme}
             scrollProgressRef={scrollProgressRef}
             pointerRef={pointerRef}
             onReady={() => setReady(true)}

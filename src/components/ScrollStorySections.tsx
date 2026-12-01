@@ -13,34 +13,34 @@ export function ScrollStorySections({ activeSauce, onSelectSauce }: ScrollStoryS
       {/* HERO SECTION: Colossal typography layered behind the 3D jar, interactive controls above */}
       <section
         id="top"
-        className="relative flex min-h-screen flex-col justify-between overflow-x-clip px-6 pt-28 pb-10 md:px-12"
+        className="relative flex min-h-screen flex-col justify-between overflow-x-clip px-6 pt-24 pb-8 md:px-12"
       >
         {/* Background monumental poster text behind the 3D canvas (z-0) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center select-none"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center pt-16 select-none"
         >
-          <span className="text-poster text-[clamp(6.5rem,23vw,21rem)] text-foreground/10">
+          <span className="text-poster text-[clamp(5.5rem,20vw,18rem)] text-foreground/8">
             BRAISE
           </span>
-          <span className="text-poster text-outline-ember -mt-4 text-[clamp(4.2rem,14vw,13rem)] opacity-75">
+          <span className="text-poster text-outline-ember -mt-3 text-[clamp(3.6rem,12vw,11rem)] opacity-60">
             FEU LIQUIDE
           </span>
         </div>
 
         {/* Top foreground editorial header (z-20) */}
-        <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+        <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-5 md:flex-row md:items-end">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-xl"
           >
-            <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.26em] text-primary uppercase">
+            <p className="mb-2 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.24em] text-primary uppercase">
               <Flame className="size-3.5" />
               Atelier de condiments gastronomiques · Paris
             </p>
-            <h1 className="text-poster text-6xl text-foreground sm:text-7xl md:text-8xl">
+            <h1 className="text-poster text-5xl text-foreground sm:text-6xl md:text-7xl">
               L&apos;ART DU <span className="text-primary">FEU</span> EN BOCAL.
             </h1>
           </motion.div>
@@ -76,7 +76,7 @@ export function ScrollStorySections({ activeSauce, onSelectSauce }: ScrollStoryS
         </div>
 
         {/* Center breathing zone dedicated to the photorealistic 3D jar */}
-        <div className="h-[34vh] min-h-[240px] md:h-[42vh]" aria-hidden="true" />
+        <div className="h-[38vh] min-h-[260px] md:h-[46vh]" aria-hidden="true" />
 
         {/* Bottom HUD bar: live 3D jar edition selector + scroll prompt */}
         <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
@@ -123,7 +123,7 @@ export function ScrollStorySections({ activeSauce, onSelectSauce }: ScrollStoryS
                   isRight ? "justify-end" : "justify-start"
                 }`}
               >
-                <div className="story-card glass-obsidian max-w-lg rounded-2xl p-8 md:p-10">
+                <div className="story-card glass-obsidian max-w-md rounded-2xl p-7 md:p-9">
                   <div className="mb-4 flex items-center justify-between border-b border-border pb-4">
                     <span className="text-xs font-semibold tracking-[0.24em] text-primary uppercase">
                       {beat.eyebrow}

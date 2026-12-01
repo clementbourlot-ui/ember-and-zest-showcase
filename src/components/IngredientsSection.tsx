@@ -42,7 +42,7 @@ export function IngredientsSection() {
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-scrim via-transparent to-transparent" />
                 <span className="text-poster absolute top-4 left-4 text-5xl text-primary/90">
                   {item.number}
                 </span>

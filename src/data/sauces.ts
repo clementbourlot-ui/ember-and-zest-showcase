@@ -211,24 +211,25 @@ export function formatEuro(cents: number): string {
 export function computeJarChoreography(rawProgress: number): JarChoreography {
   const p = Math.max(0, Math.min(1, rawProgress));
 
-  // Smooth choreography across hero -> story 1 (left text, jar right) -> story 2 (right text, jar left) -> story 3 -> flavors
+  // Smooth choreography across hero (centered below headline) -> story 1 (jar right) -> story 2 (jar left) -> story 3 (jar right) -> flavors (jar right)
   const x =
     p < 0.25
-      ? (p / 0.25) * 0.95
+      ? (p / 0.25) * 1.26
       : p < 0.55
-        ? 0.95 - ((p - 0.25) / 0.3) * 1.9
+        ? 1.26 - ((p - 0.25) / 0.3) * 2.52
         : p < 0.8
-          ? -0.95 + ((p - 0.55) / 0.25) * 1.85
-          : 0.9 - ((p - 0.8) / 0.2) * 0.9;
+          ? -1.26 + ((p - 0.55) / 0.25) * 2.52
+          : 1.26;
 
-  const y = -0.08 + Math.sin(p * Math.PI * 2) * 0.14;
-  const rotX = 0.08 + Math.sin(p * Math.PI * 3) * 0.16;
+  const heroLift = Math.min(1, p / 0.22);
+  const y = -0.24 + heroLift * 0.24 + Math.sin(p * Math.PI * 2) * 0.08;
+  const rotX = 0.06 + Math.sin(p * Math.PI * 3) * 0.12;
   const rotY = p * Math.PI * 2.5;
-  const rotZ = -x * 0.14;
-  const scale = 1.0 + Math.sin(p * Math.PI) * 0.14;
-  const spiceSpread = 1.0 + Math.sin(p * Math.PI * 1.6) * 0.55;
-  const lightIntensity = 1.2 + Math.sin(p * Math.PI * 2) * 0.45;
-  const steamIntensity = 0.65 + Math.sin(p * Math.PI) * 0.35;
+  const rotZ = -x * 0.1;
+  const scale = 0.94 + Math.sin(p * Math.PI) * 0.08;
+  const spiceSpread = 0.92 + Math.sin(p * Math.PI * 1.6) * 0.26;
+  const lightIntensity = 1.15 + Math.sin(p * Math.PI * 2) * 0.3;
+  const steamIntensity = 0.6 + Math.sin(p * Math.PI) * 0.3;
 
   return { x, y, rotX, rotY, rotZ, scale, spiceSpread, lightIntensity, steamIntensity };
 }

@@ -10,16 +10,18 @@ export interface SceneRuntimeState {
   steamIntensity: number;
   jarX: number;
   jarY: number;
+  jarScale: number;
   elapsed: number;
 }
 
 interface AtmosphereEffectsProps {
   rimColor: string;
+  theme: "dark" | "light";
   runtimeRef: MutableRefObject<SceneRuntimeState>;
 }
 
-const SPICE_COUNT = 96;
-const STEAM_COUNT = 16;
+const SPICE_COUNT = 64;
+const STEAM_COUNT = 14;
 
 interface SpiceDatum {
   radius: number;
@@ -42,14 +44,37 @@ interface SteamDatum {
   rotSpeed: number;
 }
 
-export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsProps) {
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 8, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, "rgba(18, 8, 4, 0.42)");
+    grad.addColorStop(0.5, "rgba(18, 8, 4, 0.16)");
+    grad.addColorStop(1, "rgba(18, 8, 4, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function AtmosphereEffects({ rimColor, theme, runtimeRef }: AtmosphereEffectsProps) {
   const spiceMeshRef = useRef<THREE.InstancedMesh>(null);
   const steamGroupRef = useRef<THREE.Group>(null);
+  const shadowMeshRef = useRef<THREE.Mesh>(null);
   const orbitLightRef = useRef<THREE.PointLight>(null);
   const keyLightRef = useRef<THREE.SpotLight>(null);
+  const isLight = theme === "light";
 
   const steamTex = useMemo(() => createSteamTexture(), []);
+  const shadowTex = useMemo(() => createContactShadowTexture(), []);
   useEffect(() => () => steamTex.dispose(), [steamTex]);
+  useEffect(() => () => shadowTex.dispose(), [shadowTex]);
 
   const spiceData = useMemo<SpiceDatum[]>(() => {
     const palette = ["#ff5500", "#c81d00", "#f7c76e", "#ff8a1f", "#3a1508", "#ff3b00"];
@@ -59,15 +84,15 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
       const golden = i * 2.399963;
       const isEmber = i % 6 === 0;
       items.push({
-        radius: 1.45 + (i % 7) * 0.24 + (isEmber ? 0.35 : 0),
-        height: -1.45 + t * 3.1,
+        radius: 1.18 + (i % 6) * 0.16 + (isEmber ? 0.2 : 0),
+        height: -1.18 + t * 2.45,
         angle: golden,
         speed: (i % 2 === 0 ? 1 : -1) * (0.12 + (i % 5) * 0.045),
         bobSpeed: 0.7 + (i % 4) * 0.25,
         bobAmp: 0.08 + (i % 3) * 0.05,
         scale: isEmber
-          ? [0.028, 0.028, 0.028]
-          : [0.045 + (i % 3) * 0.024, 0.014 + (i % 2) * 0.009, 0.032 + (i % 4) * 0.012],
+          ? [0.02, 0.02, 0.02]
+          : [0.03 + (i % 3) * 0.015, 0.01 + (i % 2) * 0.006, 0.022 + (i % 4) * 0.009],
         spin: [(i % 5) * 0.6, (i % 3) * 0.8, (i % 4) * 0.5],
         colorHex: palette[i % palette.length] ?? "#ff5500",
       });
@@ -81,9 +106,9 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
       items.push({
         phase: i / STEAM_COUNT,
         speed: 0.14 + (i % 4) * 0.028,
-        driftX: ((i % 5) - 2) * 0.18,
-        driftZ: (((i * 3) % 5) - 2) * 0.14,
-        baseScale: 0.75 + (i % 4) * 0.28,
+        driftX: ((i % 5) - 2) * 0.14,
+        driftZ: (((i * 3) % 5) - 2) * 0.11,
+        baseScale: 0.55 + (i % 4) * 0.2,
         rotSpeed: (i % 2 === 0 ? 1 : -1) * 0.15,
       });
     }
@@ -110,6 +135,7 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
   useFrame(({ camera }) => {
     const rt = runtimeRef.current;
     const t = rt.elapsed;
+    const jScale = rt.jarScale;
 
     // Animate dynamic rim point light orbiting gently behind the glass jar
     if (orbitLightRef.current) {
@@ -119,17 +145,22 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
         rt.jarY + 0.45 + Math.sin(a * 0.7) * 0.5,
         -1.6 + Math.sin(a) * 1.1,
       );
-      orbitLightRef.current.intensity = 18 * rt.lightIntensity;
+      orbitLightRef.current.intensity = (isLight ? 14 : 18) * rt.lightIntensity;
     }
 
     if (keyLightRef.current) {
-      keyLightRef.current.intensity = 34 * rt.lightIntensity;
+      keyLightRef.current.intensity = (isLight ? 42 : 34) * rt.lightIntensity;
+    }
+
+    if (shadowMeshRef.current) {
+      shadowMeshRef.current.position.set(rt.jarX, rt.jarY - 1.38 * jScale, -0.05);
+      shadowMeshRef.current.scale.set(2.35 * jScale, 0.72 * jScale, 1);
     }
 
     // Animate orbiting 3D spice flecks & ember motes
     const mesh = spiceMeshRef.current;
     if (mesh) {
-      const spread = rt.spiceSpread;
+      const spread = rt.spiceSpread * jScale;
       for (let i = 0; i < spiceData.length; i++) {
         const d = spiceData[i];
         if (!d) continue;
@@ -137,7 +168,7 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
         const r = d.radius * spread;
         dummy.position.set(
           rt.jarX + Math.cos(ang) * r,
-          rt.jarY + d.height + Math.sin(t * d.bobSpeed + i) * d.bobAmp,
+          rt.jarY + d.height * jScale + Math.sin(t * d.bobSpeed + i) * d.bobAmp * jScale,
           Math.sin(ang) * r * 0.72,
         );
         dummy.rotation.set(
@@ -145,7 +176,7 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
           d.spin[1] + t * 0.65,
           d.spin[2] + t * 0.35,
         );
-        dummy.scale.set(d.scale[0], d.scale[1], d.scale[2]);
+        dummy.scale.set(d.scale[0] * jScale, d.scale[1] * jScale, d.scale[2] * jScale);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }
@@ -161,19 +192,19 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
         const d = steamData[i];
         if (!child || !d) continue;
         const life = (d.phase + t * d.speed) % 1;
-        const curl = Math.sin(life * Math.PI * 2 + i) * 0.22;
+        const curl = Math.sin(life * Math.PI * 2 + i) * 0.16 * jScale;
         child.position.set(
-          rt.jarX + d.driftX * life + curl,
-          rt.jarY + 1.05 + life * 2.25,
-          d.driftZ * life - 0.12,
+          rt.jarX + d.driftX * life * jScale + curl,
+          rt.jarY + (1.05 + life * 1.85) * jScale,
+          d.driftZ * life * jScale - 0.12,
         );
         child.quaternion.copy(camera.quaternion);
         child.rotateZ(t * d.rotSpeed + i);
-        const scale = d.baseScale * (0.45 + life * 1.45);
+        const scale = d.baseScale * jScale * (0.45 + life * 1.35);
         child.scale.set(scale, scale, 1);
         const mat = child.material as THREE.MeshBasicMaterial;
         const fade = Math.sin(life * Math.PI);
-        mat.opacity = fade * fade * 0.2 * rt.steamIntensity;
+        mat.opacity = fade * fade * (isLight ? 0.14 : 0.18) * rt.steamIntensity;
       }
     }
   });
@@ -181,8 +212,10 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
   return (
     <>
       {/* Visibility floor + warm studio key lighting */}
-      <ambientLight intensity={0.42} color="#ffd7bf" />
-      <hemisphereLight args={["#ffefe2", "#1a0a05", 0.55]} />
+      <ambientLight intensity={isLight ? 0.72 : 0.42} color={isLight ? "#fff7f0" : "#ffd7bf"} />
+      <hemisphereLight
+        args={[isLight ? "#ffffff" : "#ffefe2", isLight ? "#c7a994" : "#1a0a05", isLight ? 0.85 : 0.55]}
+      />
 
       <spotLight
         ref={keyLightRef}
@@ -197,7 +230,12 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
       <pointLight ref={orbitLightRef} position={[2.8, 0.5, -1.8]} intensity={20} distance={11} color={rimColor} />
 
       {/* Subtle warm under-glow illuminating the thick optical glass base */}
-      <pointLight position={[0, -2.5, 1.5]} intensity={8} distance={7} color="#ff5a00" />
+      <pointLight
+        position={[0, -2.5, 1.5]}
+        intensity={isLight ? 5 : 8}
+        distance={7}
+        color="#ff5a00"
+      />
 
       {/* Local Lightformer studio softbox environment (no external CDN fetch) */}
       <Environment resolution={256} frames={1}>
@@ -253,6 +291,17 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
         <meshStandardMaterial roughness={0.38} metalness={0.14} />
       </instancedMesh>
 
+      {/* Grounding soft shadow disc beneath the jar */}
+      <mesh ref={shadowMeshRef} renderOrder={1}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          map={shadowTex}
+          transparent
+          opacity={isLight ? 0.55 : 0.32}
+          depthWrite={false}
+        />
+      </mesh>
+
       {/* Subtle Rising Steam Wisps */}
       <group ref={steamGroupRef}>
         {steamData.map((_, i) => (
@@ -260,10 +309,11 @@ export function AtmosphereEffects({ rimColor, runtimeRef }: AtmosphereEffectsPro
             <planeGeometry args={[1, 1]} />
             <meshBasicMaterial
               map={steamTex}
+              color={isLight ? "#9e694a" : "#ffffff"}
               transparent
-              opacity={0.14}
+              opacity={isLight ? 0.1 : 0.14}
               depthWrite={false}
-              blending={THREE.AdditiveBlending}
+              blending={isLight ? THREE.NormalBlending : THREE.AdditiveBlending}
             />
           </mesh>
         ))}
